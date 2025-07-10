@@ -5,11 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SendHorizontal, Mic, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { SampoornaKrishiLogo } from './icons/SampoornaKrishiLogo';
+import type { Language } from '@/context/LanguageContext';
 
 interface Message {
   role: 'user' | 'ai';
@@ -20,18 +21,27 @@ interface ChatProps {
   title: string;
   description: string;
   initialMessage: string;
-  action: (input: { query: string }) => Promise<any>;
+  action: (input: { query: string; language: Language }) => Promise<any>;
   responseKey: string;
+  language: Language;
+  placeholder: string;
 }
 
 // Extend window type for webkitSpeechRecognition
 declare global {
   interface Window {
     webkitSpeechRecognition: any;
+    SpeechRecognition: any;
   }
 }
 
-export function Chat({ title, description, initialMessage, action, responseKey }: ChatProps) {
+const langToLocale: Record<Language, string> = {
+    en: 'en-US',
+    kn: 'kn-IN',
+    hi: 'hi-IN'
+}
+
+export function Chat({ title, description, initialMessage, action, responseKey, language, placeholder }: ChatProps) {
   const [messages, setMessages] = useState<Message[]>([
     { role: 'ai', content: initialMessage },
   ]);
@@ -57,7 +67,7 @@ export function Chat({ title, description, initialMessage, action, responseKey }
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.lang = 'kn-IN'; // Default to Kannada, can be dynamic later
+      recognition.lang = langToLocale[language];
 
       recognition.onresult = (event: any) => {
         const transcript = Array.from(event.results)
@@ -93,7 +103,7 @@ export function Chat({ title, description, initialMessage, action, responseKey }
         recognitionRef.current.stop();
       }
     };
-  }, [toast]);
+  }, [toast, language]);
 
   const handleMicClick = () => {
     if (!recognitionRef.current) {
@@ -129,7 +139,7 @@ export function Chat({ title, description, initialMessage, action, responseKey }
     setIsLoading(true);
 
     try {
-      const result = await action({ query: input });
+      const result = await action({ query: input, language });
       const aiResponse = result[responseKey] || "Sorry, I couldn't get a response.";
       const aiMessage: Message = { role: 'ai', content: aiResponse };
       setMessages((prev) => [...prev, aiMessage]);
@@ -212,7 +222,7 @@ export function Chat({ title, description, initialMessage, action, responseKey }
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Type your question in Kannada..."
+              placeholder={placeholder}
               className="flex-1"
               disabled={isLoading}
             />

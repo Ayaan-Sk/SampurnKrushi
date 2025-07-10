@@ -14,11 +14,12 @@ import {z} from 'genkit';
 
 const GovernmentSchemeInputSchema = z.object({
   query: z.string().describe('The query about government schemes or subsidies.'),
+  language: z.string().describe('The language for the response (e.g., "en", "kn", "hi").'),
 });
 export type GovernmentSchemeInput = z.infer<typeof GovernmentSchemeInputSchema>;
 
 const GovernmentSchemeOutputSchema = z.object({
-  schemeInfo: z.string().describe('Information on relevant government schemes or subsidies, explained in Kannada, with details on eligibility and how to apply.'),
+  schemeInfo: z.string().describe('Information on relevant government schemes or subsidies, explained in the specified language, with details on eligibility and how to apply.'),
 });
 export type GovernmentSchemeOutput = z.infer<typeof GovernmentSchemeOutputSchema>;
 
@@ -32,7 +33,7 @@ const prompt = ai.definePrompt({
   output: {schema: GovernmentSchemeOutputSchema},
   prompt: `You are an expert on Indian government schemes and subsidies related to agriculture.
 
-  The user will ask a question about schemes or subsidies.  Answer the question in Kannada, and include details on eligibility and how to apply.
+  The user will ask a question about schemes or subsidies. Answer the question in the language specified by the language code: {{{language}}}, and include details on eligibility and how to apply.
 
   Question: {{{query}}}`, 
 });

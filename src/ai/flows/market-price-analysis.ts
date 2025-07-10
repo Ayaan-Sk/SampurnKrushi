@@ -12,7 +12,8 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GetMarketPriceAnalysisInputSchema = z.object({
-  query: z.string().describe('The query about market price in Kannada.'),
+  query: z.string().describe('The query about market price.'),
+  language: z.string().describe('The language for the response (e.g., "en", "kn", "hi").'),
 });
 export type GetMarketPriceAnalysisInput = z.infer<typeof GetMarketPriceAnalysisInputSchema>;
 
@@ -32,6 +33,7 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert market analyst specializing in Indian agriculture.
 
 You will use this information to analyze the market price, and any trends it has. You will provide guidance to farmers to make informed selling decisions.
+Your response should be in the language specified by the language code: {{{language}}}.
 
 Use the following as the primary source of information about the market price.
 
