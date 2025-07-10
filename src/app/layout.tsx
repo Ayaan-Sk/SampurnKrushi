@@ -3,6 +3,8 @@ import './globals.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { Header } from '@/components/Header';
+import { LanguageProvider } from '@/context/LanguageContext';
+import { LanguageSelector } from '@/components/LanguageSelector';
 
 export const metadata: Metadata = {
   title: 'Sampoorna Krishi',
@@ -22,9 +24,12 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
       </head>
       <body className={cn('font-body antialiased min-h-screen flex flex-col')}>
-        <Header />
-        <main className="flex-1 flex flex-col">{children}</main>
-        <Toaster />
+        <LanguageProvider>
+          <Header />
+          <main className="flex-1 flex flex-col">{children}</main>
+          <Toaster />
+          <LanguageSelector />
+        </LanguageProvider>
       </body>
     </html>
   );
