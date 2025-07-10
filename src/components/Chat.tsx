@@ -24,13 +24,22 @@ interface ChatProps {
   responseKey: string;
 }
 
+// Extend window type for webkitSpeechRecognition
+declare global {
+  interface Window {
+    webkitSpeechRecognition: any;
+  }
+}
+
 export function Chat({ title, description, initialMessage, action, responseKey }: ChatProps) {
   const [messages, setMessages] = useState<Message[]>([
     { role: 'ai', content: initialMessage },
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -41,6 +50,74 @@ export function Chat({ title, description, initialMessage, action, responseKey }
       });
     }
   }, [messages]);
+  
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = 'kn-IN'; // Default to Kannada, can be dynamic later
+
+      recognition.onresult = (event: any) => {
+        const transcript = Array.from(event.results)
+          .map((result: any) => result[0])
+          .map((result) => result.transcript)
+          .join('');
+        setInput(transcript);
+      };
+
+      recognition.onerror = (event: any) => {
+        console.error('Speech recognition error:', event.error);
+        toast({
+            variant: "destructive",
+            title: "Speech Recognition Error",
+            description: event.error === 'not-allowed' 
+                ? "Microphone access denied. Please allow microphone access in your browser settings."
+                : `An error occurred: ${event.error}`,
+        })
+        setIsRecording(false);
+      };
+
+      recognition.onend = () => {
+        setIsRecording(false);
+      };
+      
+      recognitionRef.current = recognition;
+    } else {
+        console.warn("Speech recognition not supported in this browser.");
+    }
+
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    };
+  }, [toast]);
+
+  const handleMicClick = () => {
+    if (!recognitionRef.current) {
+      toast({
+        variant: "destructive",
+        title: "Unsupported Feature",
+        description: "Your browser does not support speech recognition.",
+      });
+      return;
+    }
+
+    if (isRecording) {
+      recognitionRef.current.stop();
+      setIsRecording(false);
+    } else {
+      try {
+        recognitionRef.current.start();
+        setIsRecording(true);
+      } catch (e) {
+         console.error("Could not start recognition", e)
+      }
+    }
+  };
+
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -128,7 +205,7 @@ export function Chat({ title, description, initialMessage, action, responseKey }
         </CardContent>
         <div className="p-4 border-t">
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
-            <Button type="button" variant="ghost" size="icon" className="text-muted-foreground">
+            <Button type="button" variant="ghost" size="icon" onClick={handleMicClick} className={cn("text-muted-foreground", isRecording && 'text-primary animate-pulse')}>
               <Mic className="h-5 w-5" />
               <span className="sr-only">Use voice</span>
             </Button>
